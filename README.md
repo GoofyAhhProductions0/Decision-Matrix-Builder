@@ -33,6 +33,7 @@ How RUNME.bat works:
 3. If pyw is not found, it checks for pythonw.exe (common with Microsoft Store or custom Python installs) and opens the GUI silently.
 4. If Python 3 is not installed on the computer, RUNME.bat pauses with a clear message and opens the official Python download page in your browser.
 
+
 3. HOW TO USE THE MATRIX
 ------------------------
 Scoring and Weighting:
@@ -59,6 +60,7 @@ Spread % = ((Best Score - Candidate Score) / Best Score) x 100
 - Clear Leader (> 10% lead): Highlighted in green on the scoreboard.
 - Close Call (<= 10% spread): Highlighted in amber to warn that top candidates are within human error tolerance and deserve closer review.
 
+
 4. KEY FEATURES & SHORTCUTS
 ---------------------------
 Fast Double-Click Editing in the Table:
@@ -79,6 +81,7 @@ Keyboard Shortcuts & Buttons:
 - Ctrl + S : Save current matrix to .qfd.json
 - FILE -> LOAD SAMPLE ENGINEERING MATRIX : Reloads the built-in trade study example
 - EXPORT CSV : Exports the matrix, totals, Go/No-Go statuses, +/- 10% confidence notes, and category weights to an Excel-ready .csv file
+
 
 5. HELPFUL REMARKS
 ------------------------------------
