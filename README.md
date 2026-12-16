@@ -1,7 +1,9 @@
 QFD MATRIX BUILDER - PORTABLE DECISION ENGINE
 =============================================
 
-A lightweight Quality Function Deployment (QFD) and weighted trade-study application built using only Python's standard library (tkinter, json, csv). It runs directly from a local folder, shared drive, or USB thumb drive with no extra packages to install.
+A lightweight Quality Function Deployment (QFD) and weighted trade-study application built using only Python's standard library (tkinter, json, csv). It runs directly from a local folder, shared drive, or USB thumb drive with no extra packages to install. 
+
+Current Tiiny Host website: https://lime-aurore-24.tiiny.site/
 
 1. FOLDER CONTENTS
 ------------------
