@@ -1,0 +1,2408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QFD MATRIX BUILDER // PORTABLE DECISION ENGINE</title>
+  <style>
+    :root {
+      --bg-primary: #141920;
+      --bg-surface: #1C232D;
+      --bg-row-alt: #181E27;
+      --bg-row-sel: #2B3A4E;
+      --bg-header: #10141A;
+      --accent-amber: #F59E0B;
+      --accent-cyan: #38BDF8;
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --border-subtle: #2B3544;
+      --status-pass: #10B981;
+      --status-fail: #EF4444;
+      --font-header: "Bahnschrift", "Segoe UI Semibold", "Arial Black", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", "SF Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      overflow: hidden;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Menu Bar */
+    .menu-bar {
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 12px;
+      font-family: var(--font-header);
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      user-select: none;
+    }
+    .menu-group { position: relative; }
+    .menu-trigger {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      padding: 4px 10px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .menu-trigger:hover, .menu-group.open .menu-trigger {
+      background: var(--bg-row-sel);
+    }
+    .menu-trigger.tutorial-btn {
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 2px;
+      margin-left: 4px;
+    }
+    .menu-trigger.tutorial-btn:hover, .menu-trigger.tutorial-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-cyan);
+    }
+    .menu-dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      min-width: 265px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.55);
+      z-index: 200;
+      padding: 4px 0;
+    }
+    .menu-group.open .menu-dropdown { display: block; }
+    .menu-item {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      padding: 7px 14px;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .menu-item:hover { background: var(--bg-row-sel); }
+    .menu-item span.accel { color: var(--text-secondary); margin-left: 16px; }
+    .menu-sep { height: 1px; background: var(--border-subtle); margin: 4px 0; }
+    .dirty-indicator {
+      margin-left: auto;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .dirty-indicator.unsaved { color: var(--accent-amber); }
+
+    /* Top Action Bar */
+    .top-bar {
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .title-label {
+      color: var(--accent-amber);
+      font-family: var(--font-header);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+    }
+    .title-input {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-header);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 5px 9px;
+      width: 280px;
+      margin-right: 10px;
+    }
+    .title-input:focus { outline: none; border-color: var(--accent-cyan); }
+
+    .btn {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-header);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      padding: 6px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-row-sel); }
+    .btn:active { background: var(--accent-amber); color: var(--bg-primary); }
+    .btn-accent {
+      background: var(--accent-amber);
+      color: var(--bg-primary);
+      border-color: var(--accent-amber);
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    .btn-accent:hover { background: #FBBF24; }
+    .btn-cyan {
+      background: var(--accent-cyan);
+      color: var(--bg-primary);
+      border-color: var(--accent-cyan);
+      padding: 6px 12px;
+    }
+    .btn-cyan:hover { background: #7DD3FC; }
+    .btn-danger:hover { border-color: var(--status-fail); color: #FCA5A5; }
+    .v-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border-subtle);
+      margin: 0 6px;
+    }
+    .spacer { flex: 1; }
+
+    /* Main Workspace Split */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Matrix Grid Pane */
+    .grid-pane {
+      flex: 1;
+      min-width: 360px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      overflow: auto;
+      position: relative;
+    }
+
+    table.qfd-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: auto;
+    }
+    table.qfd-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg-header);
+      color: var(--text-primary);
+      font-family: var(--font-header);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: center;
+      white-space: nowrap;
+      user-select: none;
+    }
+    table.qfd-table thead th.align-left { text-align: left; }
+
+    /* Cyan Candidate Framing & Status Badges */
+    table.qfd-table thead th.cand-col {
+      border-top: 2px solid var(--accent-cyan);
+      cursor: pointer;
+    }
+    table.qfd-table thead th.cand-first,
+    table.qfd-table tbody td.cand-first {
+      border-left: 2px solid var(--accent-cyan);
+    }
+    table.qfd-table thead th.cand-last,
+    table.qfd-table tbody td.cand-last {
+      border-right: 2px solid var(--accent-cyan);
+    }
+    table.qfd-table tbody tr:last-child td.cand-col {
+      border-bottom: 2px solid var(--accent-cyan);
+    }
+    table.qfd-table tbody td.cand-mid {
+      border-left: 1px solid #334155;
+    }
+
+    .cand-hdr-badge {
+      display: inline-block;
+      width: 100%;
+      padding: 3px 8px;
+      border-radius: 2px;
+      border: 1px solid transparent;
+    }
+    .cand-hdr-badge.best {
+      background: #12382E;
+      color: #6EE7B7;
+      border-color: var(--status-pass);
+    }
+    .cand-hdr-badge.close {
+      background: #453211;
+      color: #FCD34D;
+      border-color: var(--accent-amber);
+    }
+    .cand-hdr-badge.fail {
+      background: #451A24;
+      color: #FCA5A5;
+      border-color: var(--status-fail);
+    }
+    .cand-desc-sub {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      max-width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    table.qfd-table tbody tr {
+      background: var(--bg-surface);
+      cursor: pointer;
+    }
+    table.qfd-table tbody tr:nth-child(even) {
+      background: var(--bg-row-alt);
+    }
+    table.qfd-table tbody tr.selected {
+      background: var(--bg-row-sel) !important;
+    }
+    table.qfd-table tbody td {
+      padding: 6px 10px;
+      border-bottom: 1px solid rgba(43, 53, 68, 0.45);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    table.qfd-table tbody td.col-notes {
+      white-space: normal;
+      min-width: 220px;
+      color: var(--text-secondary);
+    }
+    table.qfd-table tbody td.center { text-align: center; }
+
+    .score-pill {
+      display: inline-block;
+      min-width: 48px;
+      padding: 2px 8px;
+      text-align: center;
+      font-weight: 700;
+      user-select: none;
+    }
+    .score-pill.pass {
+      background: #12382E;
+      color: #6EE7B7;
+      border: 1px solid var(--status-pass);
+    }
+    .score-pill.fail {
+      background: #451A24;
+      color: #FCA5A5;
+      border: 1px solid var(--status-fail);
+    }
+
+    /* Right Sidebar */
+    .sidebar {
+      width: 375px;
+      min-width: 320px;
+      max-width: 460px;
+      background: var(--bg-primary);
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+    }
+    .panel-title {
+      color: var(--accent-amber);
+      font-family: var(--font-header);
+      font-size: 12px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-title span.sub {
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 400;
+    }
+
+    .field-label {
+      display: block;
+      color: var(--text-secondary);
+      font-family: var(--font-header);
+      font-size: 10.5px;
+      font-weight: 700;
+      margin: 6px 0 3px 0;
+    }
+    .field-input, .field-select {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 7px;
+    }
+    .field-input:focus, .field-select:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+
+    .radio-row {
+      display: flex;
+      gap: 14px;
+      margin: 4px 0 6px 0;
+      font-size: 12px;
+    }
+    .radio-row label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .panel-sep {
+      height: 1px;
+      background: var(--border-subtle);
+      margin: 9px 0;
+    }
+
+    .opt-score-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 4px 0;
+    }
+    .opt-score-row label {
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .opt-score-row select {
+      width: 145px;
+    }
+    .hint-text {
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      margin-top: 7px;
+      line-height: 1.35;
+    }
+
+    /* Category Weight Balance Bars */
+    .cat-row {
+      padding: 4px 0;
+      margin-bottom: 2px;
+    }
+    .cat-row.dominant {
+      background: #2C161D;
+      border: 1px solid var(--status-fail);
+      padding: 6px 7px;
+      margin-bottom: 5px;
+    }
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .cat-name { font-family: var(--font-header); font-weight: 700; }
+    .cat-name.high { color: var(--accent-amber); }
+    .cat-name.dominant { color: #FCA5A5; }
+    .cat-meta { color: var(--text-secondary); font-size: 10.5px; }
+    .cat-meta.high { color: var(--accent-amber); }
+    .cat-meta.dominant { color: #FCA5A5; }
+
+    .cat-bar-bg {
+      width: 100%;
+      height: 7px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+    .cat-row.dominant .cat-bar-bg { border-color: var(--status-fail); }
+    .cat-bar-fill {
+      height: 100%;
+      background: var(--accent-cyan);
+      transition: width 0.15s ease;
+    }
+    .cat-bar-fill.high { background: var(--accent-amber); }
+    .cat-bar-fill.dominant { background: var(--status-fail); }
+
+    .inline-alert {
+      margin-top: 7px;
+      padding: 7px 8px;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .inline-alert.high {
+      background: #38280E;
+      border: 1px solid var(--accent-amber);
+      color: #FCD34D;
+    }
+    .inline-alert.dominant {
+      background: #451A24;
+      border: 1px solid var(--status-fail);
+      color: #FCA5A5;
+    }
+
+    /* Bottom Decision Scoreboard */
+    .scoreboard-wrap {
+      background: var(--bg-header);
+      border-top: 1px solid var(--border-subtle);
+      padding: 8px 14px 10px 14px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .sb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sb-label {
+      color: var(--text-secondary);
+      font-family: var(--font-header);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .leader-banner {
+      font-family: var(--font-header);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .sb-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 10px;
+    }
+    .sb-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 12px;
+    }
+    .sb-card.best { border: 2px solid var(--status-pass); }
+    .sb-card.close { border: 2px solid var(--accent-amber); }
+    .sb-card.fail { border: 2px solid var(--status-fail); }
+    .sb-card-title {
+      font-family: var(--font-header);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .sb-card-badge {
+      font-family: var(--font-header);
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .sb-card-detail {
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      margin-top: 2px;
+    }
+
+    /* Interactive Tutorial Drawer / Coach Card + Temporary Spotlight Beacon */
+    .tut-spotlight-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 18, 0.62);
+      backdrop-filter: blur(2.5px);
+      -webkit-backdrop-filter: blur(2.5px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      z-index: 380;
+    }
+    .tut-spotlight-backdrop.active {
+      opacity: 1;
+    }
+
+    @keyframes beaconPulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.85), 0 0 22px rgba(56, 189, 248, 0.6);
+      }
+      50% {
+        box-shadow: 0 0 0 12px rgba(56, 189, 248, 0.12), 0 0 32px rgba(245, 158, 11, 0.55);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.85), 0 0 22px rgba(56, 189, 248, 0.6);
+      }
+    }
+
+    .tutorial-highlight {
+      outline: 2px solid var(--accent-cyan) !important;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22) !important;
+      position: relative;
+      z-index: 30;
+      transition: box-shadow 0.35s ease, outline-color 0.35s ease;
+    }
+    .tutorial-highlight.beacon-active {
+      z-index: 410 !important;
+      outline: 2.5px solid #7DD3FC !important;
+      animation: beaconPulse 1.15s ease-in-out infinite;
+    }
+
+    .tutorial-card {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 430px;
+      max-width: calc(100vw - 24px);
+      background: var(--bg-surface);
+      border: 2px solid var(--accent-cyan);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.82);
+      z-index: 450;
+      padding: 13px 15px;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .tutorial-card.dragging {
+      transition: none !important;
+      user-select: none;
+    }
+    .tutorial-card.open { display: block; }
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 7px;
+      cursor: grab;
+      user-select: none;
+    }
+    .tut-header:active {
+      cursor: grabbing;
+    }
+    .tut-drag-hint {
+      color: var(--text-secondary);
+      font-size: 10px;
+      margin-left: 8px;
+      letter-spacing: 0.3px;
+    }
+    .tut-step-pill {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-family: var(--font-header);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+    .tut-close {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-header);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .tut-close:hover { color: var(--text-primary); }
+    .tut-title {
+      font-family: var(--font-header);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-amber);
+      margin-bottom: 6px;
+    }
+    .tut-body {
+      color: var(--text-primary);
+      font-size: 11.5px;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .tut-body ul {
+      margin: 6px 0 0 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+    }
+    .tut-body li { margin-bottom: 4px; }
+    .tut-body li strong { color: var(--text-primary); }
+    .tut-try-box {
+      background: var(--bg-primary);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 7px 10px;
+      margin-bottom: 11px;
+      font-size: 11px;
+      color: #BAE6FD;
+      line-height: 1.4;
+    }
+    .tut-try-actions {
+      margin-top: 6px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tut-progress {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .tut-dot {
+      flex: 1;
+      height: 4px;
+      background: var(--border-subtle);
+      cursor: pointer;
+    }
+    .tut-dot.done { background: var(--status-pass); }
+    .tut-dot.active { background: var(--accent-cyan); }
+    .tut-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Modal Dialog */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 11, 16, 0.78);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-surface);
+      border: 2px solid var(--accent-amber);
+      max-width: 500px;
+      width: 100%;
+      padding: 16px 18px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+    }
+    .modal-box.error { border-color: var(--status-fail); }
+    .modal-title {
+      font-family: var(--font-header);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-amber);
+      margin-bottom: 10px;
+    }
+    .modal-box.error .modal-title { color: #FCA5A5; }
+    .modal-body {
+      color: var(--text-primary);
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-line;
+      margin-bottom: 12px;
+    }
+    .modal-input-label {
+      display: block;
+      color: var(--text-secondary);
+      font-family: var(--font-header);
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .modal-input {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 7px 9px;
+      margin-bottom: 12px;
+    }
+    .modal-input:focus { outline: none; border-color: var(--accent-cyan); }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    @media (max-width: 960px) {
+      html, body { overflow: auto; }
+      .app-shell { height: auto; min-height: 100vh; }
+      .workspace { flex-direction: column; overflow: visible; }
+      .grid-pane { max-height: 55vh; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+      .sidebar { width: 100%; max-width: none; }
+      .scoreboard-wrap { max-height: none; }
+      .tutorial-card { width: calc(100vw - 24px); }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Menu Bar -->
+  <div class="menu-bar" id="menuBar">
+    <div class="menu-group">
+      <button class="menu-trigger" data-menu="file">FILE</button>
+      <div class="menu-dropdown">
+        <button class="menu-item" id="menuNew">NEW BLANK MATRIX <span class="accel">Ctrl+N</span></button>
+        <button class="menu-item" id="menuSample">LOAD SAMPLE ENGINEERING MATRIX</button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" id="menuOpen">OPEN JSON (.qfd.json)... <span class="accel">Ctrl+O</span></button>
+        <button class="menu-item" id="menuSave">SAVE / DOWNLOAD JSON <span class="accel">Ctrl+S</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" id="menuCsv">EXPORT TO CSV (EXCEL-READY)...</button>
+      </div>
+    </div>
+    <div class="menu-group">
+      <button class="menu-trigger" data-menu="options">OPTIONS (COLUMNS)</button>
+      <div class="menu-dropdown">
+        <button class="menu-item" id="menuAddOpt">ADD CANDIDATE / ALTERNATIVE...</button>
+        <button class="menu-item" id="menuRenOpt">RENAME / DESCRIBE CANDIDATE...</button>
+        <button class="menu-item" id="menuRemOpt">REMOVE CANDIDATE...</button>
+      </div>
+    </div>
+    <button class="menu-trigger tutorial-btn" id="btnTutorial" title="Launch interactive step-by-step QFD guide">TUTORIAL</button>
+    <div class="dirty-indicator" id="fileStatus">Sample Engineering Matrix</div>
+  </div>
+
+  <!-- Top Action Bar -->
+  <div class="top-bar" id="topBar">
+    <span class="title-label">MATRIX TITLE //</span>
+    <input type="text" class="title-input" id="matrixTitleInput" value="COMPONENT DESIGN TRADE STUDY" />
+    <button class="btn" id="btnAddCrit">+ CRITERION</button>
+    <button class="btn" id="btnDupCrit">DUPLICATE</button>
+    <button class="btn" id="btnUpCrit">UP</button>
+    <button class="btn" id="btnDownCrit">DOWN</button>
+    <button class="btn btn-danger" id="btnDelCrit">DELETE</button>
+    <div class="v-divider"></div>
+    <button class="btn" id="btnAddCand">+ CANDIDATE</button>
+    <button class="btn" id="btnRenCand">RENAME / DESCRIBE</button>
+    <button class="btn btn-danger" id="btnRemCand">REMOVE CANDIDATE</button>
+    <div class="spacer"></div>
+    <button class="btn" id="btnExportCsv">EXPORT CSV</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Matrix Table -->
+    <div class="grid-pane" id="gridPane">
+      <table class="qfd-table" id="qfdTable">
+        <thead id="qfdHead"></thead>
+        <tbody id="qfdBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Right Sidebar -->
+    <div class="sidebar">
+      <!-- Criterion Inspector -->
+      <div class="panel" id="inspectorPanel">
+        <div class="panel-title">CRITERION INSPECTOR</div>
+
+        <label class="field-label" for="inpCategory">CATEGORY</label>
+        <input type="text" class="field-input" id="inpCategory" list="categoryList" />
+        <datalist id="categoryList"></datalist>
+
+        <label class="field-label" for="inpName">CRITERION</label>
+        <input type="text" class="field-input" id="inpName" />
+
+        <label class="field-label" for="inpReq">REQUIREMENT</label>
+        <input type="text" class="field-input" id="inpReq" />
+
+        <label class="field-label" for="inpWeight">WEIGHT (0, 1, 3, 7, 9 OR BLANK)</label>
+        <select class="field-select" id="inpWeight">
+          <option value="">(Unweighted Gate)</option>
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="3">3</option>
+          <option value="7">7</option>
+          <option value="9">9</option>
+        </select>
+
+        <label class="field-label">GO / NO-GO GATE (MANDATORY)</label>
+        <div class="radio-row">
+          <label><input type="radio" name="gngRadio" value="Y" /> YES (MUST PASS)</label>
+          <label><input type="radio" name="gngRadio" value="N" checked /> NO (SCORED ONLY)</label>
+        </div>
+
+        <label class="field-label" for="inpNotes">RANKING SCALE NOTES</label>
+        <input type="text" class="field-input" id="inpNotes" />
+
+        <div class="panel-sep"></div>
+        <div class="panel-title" style="font-size:11px;">OPTION RATINGS (0/FAIL, 1, 3, 7, 9, PASS)</div>
+        <div id="optionScoresContainer"></div>
+
+        <div style="margin-top:10px;">
+          <button class="btn btn-accent" id="btnApplyChanges">APPLY CHANGES [ENTER]</button>
+        </div>
+        <div class="hint-text">
+          DOUBLE-CLICK CELL: 9 &rarr; 7 &rarr; 3 &rarr; 1 &rarr; 0 (WEIGHTED) | PASS / FAIL (UNWEIGHTED)
+        </div>
+      </div>
+
+      <!-- Category Weight Balance -->
+      <div class="panel" id="catBalancePanel">
+        <div class="panel-title">
+          <span>CATEGORY WEIGHT BALANCE</span>
+          <span class="sub" id="totalWeightLabel">TOTAL: 0 WT PTS</span>
+        </div>
+        <div id="catBalanceContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Live Decision Scoreboard -->
+  <div class="scoreboard-wrap" id="scoreboardPanel">
+    <div class="sb-top">
+      <span class="sb-label">LIVE DECISION SCOREBOARD  //  STRICT GO/NO-GO + &plusmn;10% ERROR TOLERANCE</span>
+      <span class="leader-banner" id="leaderBanner"></span>
+    </div>
+    <div class="sb-cards" id="scoreboardCards"></div>
+  </div>
+</div>
+
+<!-- Temporary Dark/Blur Spotlight Backdrop -->
+<div class="tut-spotlight-backdrop" id="tutSpotlightBackdrop"></div>
+
+<!-- Interactive Tutorial Floating Coach Card -->
+<div class="tutorial-card" id="tutorialCard">
+  <div class="tut-header" id="tutDragHandle" title="Drag anywhere to reposition">
+    <div>
+      <span class="tut-step-pill" id="tutStepPill">STEP 1 OF 5</span>
+      <span class="tut-drag-hint">&#x2630; DRAG TO MOVE</span>
+    </div>
+    <button class="tut-close" id="tutCloseBtn" title="Exit Tutorial">EXIT [ESC]</button>
+  </div>
+  <div class="tut-progress" id="tutProgress"></div>
+  <div class="tut-title" id="tutTitle"></div>
+  <div class="tut-body" id="tutBody"></div>
+  <div class="tut-try-box" id="tutTryBox"></div>
+  <div class="tut-footer">
+    <button class="btn" id="tutPrevBtn">&larr; PREV</button>
+    <span style="color:var(--text-secondary);font-size:10.5px;" id="tutStatusText">Interactive Guide</span>
+    <button class="btn btn-cyan" id="tutNextBtn">NEXT &rarr;</button>
+  </div>
+</div>
+
+<!-- Hidden File Input for JSON Import -->
+<input type="file" id="jsonFileInput" accept=".json,.qfd.json" style="display:none" />
+
+<!-- Custom Modal Dialog -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-box" id="modalBox">
+    <div class="modal-title" id="modalTitle">NOTICE</div>
+    <div class="modal-body" id="modalBody"></div>
+    <label class="modal-input-label" id="modalInputLabel" style="display:none"></label>
+    <input type="text" class="modal-input" id="modalInput" style="display:none" />
+    <label class="modal-input-label" id="modalInputLabel2" style="display:none"></label>
+    <input type="text" class="modal-input" id="modalInput2" style="display:none" />
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_DATA = {
+  title: "COMPONENT DESIGN TRADE STUDY",
+  options: ["A", "B", "C"],
+  option_descriptions: {
+    A: "High-stiffness carbon baseline",
+    B: "Balanced hybrid layup",
+    C: "Low-cost rapid-cure variant"
+  },
+  criteria: [
+    { category: "Design", name: "Operating Temperature Range", requirement: "32-145F", weight: null, go_no_go: "Y", scores: { A: "PASS", B: "PASS", C: "PASS" }, ranking_notes: "" },
+    { category: "Design", name: "Component Weight", requirement: "7.5-8.5oz", weight: 9, go_no_go: "Y", scores: { A: 9, B: 9, C: 9 }, ranking_notes: "1: >8.5oz, 3: <7.5oz, 9: 7.5-8.5oz" },
+    { category: "Design", name: "Single Piece", requirement: "Yes", weight: null, go_no_go: "Y", scores: { A: "PASS", B: "PASS", C: "PASS" }, ranking_notes: "" },
+    { category: "Design", name: "Total Length", requirement: "15 in", weight: 9, go_no_go: "N", scores: { A: 9, B: 9, C: 3 }, ranking_notes: "1: <14 in, 3: >16 in, 9: 14-16 in" },
+    { category: "Design", name: "Total Width", requirement: "8 in", weight: 3, go_no_go: "N", scores: { A: 9, B: 3, C: 1 }, ranking_notes: "1: <7 in, 3: >9 in, 9: 7-9 in" },
+    { category: "Design", name: "Total Thickness", requirement: "0.8 in", weight: 1, go_no_go: "N", scores: { A: 9, B: 9, C: 3 }, ranking_notes: "1: >0.8 in, 3: 0.6-0.8 in, 9: <0.6 in" },
+    { category: "Structural", name: "Compressive Strength", requirement: "12 ksi", weight: 3, go_no_go: "Y", scores: { A: 9, B: 3, C: 1 }, ranking_notes: "1: <5 ksi, 3: 5-12 ksi, 9: >12 ksi" },
+    { category: "Structural", name: "Stiffness/Modulus", requirement: "10 msi", weight: 9, go_no_go: "Y", scores: { A: 9, B: 3, C: 1 }, ranking_notes: "1: <10 msi, 3: 10-15 msi, 9: >15 msi" },
+    { category: "Structural", name: "Impact Resistance", requirement: "20 in-lb", weight: 9, go_no_go: "N", scores: { A: 3, B: 9, C: 9 }, ranking_notes: "1: <15 in-lb, 3: 15-20 in-lb, 9: >20 in-lb" },
+    { category: "Structural", name: "Fatigue Life", requirement: "1 mil impacts", weight: 3, go_no_go: "N", scores: { A: 9, B: 9, C: 3 }, ranking_notes: "1: >800K impacts, 3: >900K impacts, 9: >1 mil impacts" },
+    { category: "Manufacturing", name: "Process", requirement: "Hand-layup", weight: null, go_no_go: "Y", scores: { A: "PASS", B: "PASS", C: "PASS" }, ranking_notes: "" },
+    { category: "Manufacturing", name: "Cure Temp", requirement: "180F", weight: null, go_no_go: "Y", scores: { A: "PASS", B: "PASS", C: "PASS" }, ranking_notes: "" },
+    { category: "Manufacturing", name: "Scrap Rate", requirement: "20%", weight: 9, go_no_go: "N", scores: { A: 3, B: 9, C: 9 }, ranking_notes: "1: >30%, 3: 30-20%, 9: <20%" },
+    { category: "Manufacturing", name: "Cycle Time", requirement: "30 min", weight: 9, go_no_go: "Y", scores: { A: 3, B: 9, C: 9 }, ranking_notes: "1: 10-20 min, 3: 20-30 min, 9: 30-40 min" },
+    { category: "Manufacturing", name: "Post-Machining Time", requirement: "15 min", weight: 3, go_no_go: "N", scores: { A: 3, B: 9, C: 9 }, ranking_notes: "1: >20 min, 3: 10-20 min, 9: <10min" },
+    { category: "Program", name: "Aesthetics", requirement: "", weight: 3, go_no_go: "N", scores: { A: null, B: null, C: null }, ranking_notes: "Subjective" },
+    { category: "Program", name: "Cost (labor & materials)", requirement: "$2,000", weight: 9, go_no_go: "Y", scores: { A: 1, B: 9, C: 9 }, ranking_notes: "1: >$2,500, 3: $2,000-2,500, 9: <$2,000" },
+    { category: "Program", name: "Production Cost", requirement: "$75", weight: 9, go_no_go: "Y", scores: { A: 1, B: 3, C: 9 }, ranking_notes: "1: >$75, 3: $60-75, 9: <$60" },
+    { category: "Program", name: "Assembly Time", requirement: "30 min", weight: 3, go_no_go: "N", scores: { A: 3, B: 9, C: 9 }, ranking_notes: "1: >30 min, 3: 20-30 min, 9: <20 min" },
+    { category: "Program", name: "Regulation Compliance", requirement: "", weight: 9, go_no_go: "Y", scores: { A: 9, B: 9, C: 9 }, ranking_notes: "Needed for Competition" }
+  ]
+};
+
+const MIN_CANDIDATES_MSG =
+  "IMPORTANT: A valid QFD trade study requires at least TWO (2) candidates " +
+  "that are functionally opposite of one another to establish meaningful " +
+  "design contrast and trade-off baselines.\n\n" +
+  "You cannot reduce this matrix below 2 candidates.";
+
+class QFDModel {
+  constructor(data) {
+    this.title = "NEW QFD DECISION MATRIX";
+    this.options = ["A", "B", "C"];
+    this.optionDescriptions = {};
+    this.criteria = [];
+    if (data) this.loadDict(data);
+  }
+
+  loadDict(data) {
+    this.title = data.title || "QFD DECISION MATRIX";
+    this.options = Array.isArray(data.options) ? [...data.options] : ["A", "B", "C"];
+    const descs = data.option_descriptions || {};
+    this.optionDescriptions = {};
+    for (const opt of this.options) {
+      this.optionDescriptions[opt] = descs[opt] || "";
+    }
+    this.criteria = (data.criteria || []).map(item => {
+      const scores = {};
+      for (const opt of this.options) {
+        scores[opt] = (item.scores && Object.prototype.hasOwnProperty.call(item.scores, opt)) ? item.scores[opt] : null;
+      }
+      return {
+        category: item.category || "General",
+        name: item.name || "",
+        requirement: item.requirement || "",
+        weight: (item.weight === "" || item.weight === undefined) ? null : item.weight,
+        go_no_go: item.go_no_go || "N",
+        scores,
+        ranking_notes: item.ranking_notes || ""
+      };
+    });
+  }
+
+  toDict() {
+    return {
+      title: this.title,
+      options: [...this.options],
+      option_descriptions: { ...this.optionDescriptions },
+      criteria: this.criteria.map(c => ({ ...c, scores: { ...c.scores } }))
+    };
+  }
+
+  static isGateFailed(val) {
+    if (val === null || val === undefined) return true;
+    if (typeof val === "string") {
+      return ["", "FAIL", "NO-GO", "N", "0"].includes(val.trim().toUpperCase());
+    }
+    return Number(val) <= 0;
+  }
+
+  calculateTotals() {
+    const totals = {};
+    const failures = {};
+    for (const opt of this.options) {
+      totals[opt] = 0;
+      failures[opt] = [];
+    }
+    let maxPossible = 0;
+
+    for (const crit of this.criteria) {
+      const w = crit.weight;
+      const isGng = crit.go_no_go === "Y";
+      if (w !== null && w !== undefined) {
+        maxPossible += Number(w) * 9;
+      }
+      for (const opt of this.options) {
+        const s = crit.scores[opt];
+        if (w !== null && w !== undefined && typeof s === "number" && !Number.isNaN(s)) {
+          totals[opt] += Number(w) * Number(s);
+        }
+        if (isGng && QFDModel.isGateFailed(s)) {
+          failures[opt].push(crit.name || "Unnamed Gate");
+        }
+      }
+    }
+    return { totals, maxPossible, failures };
+  }
+
+  evaluateMarginOfError(thresholdPct = 10.0) {
+    const { totals, failures } = this.calculateTotals();
+    const eligible = this.options.filter(o => failures[o].length === 0);
+    const ranked = [...eligible].sort((a, b) => totals[b] - totals[a]);
+
+    if (ranked.length === 0 || totals[ranked[0]] <= 0) {
+      return {
+        ranked,
+        bestScore: ranked.length ? totals[ranked[0]] : null,
+        contenders: [],
+        spreadPct: {}
+      };
+    }
+
+    const bestScore = totals[ranked[0]];
+    const spreadPct = {};
+    const contenders = [];
+    for (const opt of ranked) {
+      const relDiff = ((bestScore - totals[opt]) / bestScore) * 100.0;
+      spreadPct[opt] = relDiff;
+      if (relDiff <= thresholdPct + 1e-9) {
+        contenders.push(opt);
+      }
+    }
+    return { ranked, bestScore, contenders, spreadPct };
+  }
+
+  calculateCategoryWeights() {
+    const catWeights = new Map();
+    let totalWeight = 0;
+    for (const crit of this.criteria) {
+      const cat = (crit.category || "General").trim() || "General";
+      if (!catWeights.has(cat)) catWeights.set(cat, 0);
+      if (crit.weight !== null && crit.weight !== undefined) {
+        const val = Number(crit.weight);
+        catWeights.set(cat, catWeights.get(cat) + val);
+        totalWeight += val;
+      }
+    }
+
+    const nCats = catWeights.size;
+    let highLimit = 101.0;
+    let dominantLimit = 101.0;
+    if (nCats === 2 && totalWeight > 0) {
+      highLimit = 65.0;
+      dominantLimit = 75.0;
+    } else if (nCats >= 3 && totalWeight > 0) {
+      const equalShare = 100.0 / nCats;
+      highLimit = Math.min(45.0, equalShare * 1.5);
+      dominantLimit = Math.min(50.0, equalShare * 2.0);
+    }
+
+    const breakdown = [];
+    for (const [category, weightPoints] of catWeights.entries()) {
+      const percentage = totalWeight > 0 ? (weightPoints / totalWeight) * 100.0 : 0.0;
+      let status = "balanced";
+      if (percentage >= dominantLimit - 1e-9) status = "dominant";
+      else if (percentage >= highLimit - 1e-9) status = "high";
+
+      breakdown.push({
+        category,
+        weightPoints,
+        maxScorePoints: weightPoints * 9.0,
+        percentage,
+        status,
+        highLimit,
+        dominantLimit,
+        categoryCount: nCats
+      });
+    }
+    return { breakdown, totalWeight };
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Application Controller & UI State
+------------------------------------------------------------------------- */
+const model = new QFDModel(DEFAULT_DATA);
+let selectedIndex = model.criteria.length > 0 ? 0 : null;
+let currentFileName = "Sample Engineering Matrix";
+let isDirty = false;
+let activeDominantCats = new Set();
+let suppressDominantPopup = true;
+
+function setDirty(dirty) {
+  isDirty = dirty;
+  const el = document.getElementById("fileStatus");
+  el.textContent = `${currentFileName}${isDirty ? " *" : ""}`;
+  el.classList.toggle("unsaved", isDirty);
+}
+
+/* Custom Modal Helpers (supports 1 or 2 text inputs) */
+function showModal({
+  title,
+  body,
+  isError = false,
+  hasInput = false,
+  inputLabel = "",
+  defaultValue = "",
+  hasInput2 = false,
+  inputLabel2 = "",
+  defaultValue2 = "",
+  buttons = [{ label: "OK", value: true, accent: true }]
+}) {
+  return new Promise(resolve => {
+    const backdrop = document.getElementById("modalBackdrop");
+    const box = document.getElementById("modalBox");
+    const titleEl = document.getElementById("modalTitle");
+    const bodyEl = document.getElementById("modalBody");
+    const lbl1 = document.getElementById("modalInputLabel");
+    const inputEl = document.getElementById("modalInput");
+    const lbl2 = document.getElementById("modalInputLabel2");
+    const inputEl2 = document.getElementById("modalInput2");
+    const actionsEl = document.getElementById("modalActions");
+
+    box.classList.toggle("error", isError);
+    titleEl.textContent = title;
+    bodyEl.textContent = body;
+
+    lbl1.style.display = (hasInput && inputLabel) ? "block" : "none";
+    lbl1.textContent = inputLabel;
+    inputEl.style.display = hasInput ? "block" : "none";
+    inputEl.value = defaultValue;
+
+    lbl2.style.display = (hasInput2 && inputLabel2) ? "block" : "none";
+    lbl2.textContent = inputLabel2;
+    inputEl2.style.display = hasInput2 ? "block" : "none";
+    inputEl2.value = defaultValue2;
+
+    actionsEl.innerHTML = "";
+
+    const getResult = (btnVal) => {
+      if (!hasInput) return btnVal;
+      if (!btnVal) return null;
+      if (hasInput2) return { value1: inputEl.value, value2: inputEl2.value };
+      return inputEl.value;
+    };
+
+    const cleanup = (val) => {
+      backdrop.classList.remove("open");
+      document.removeEventListener("keydown", onKey);
+      resolve(val);
+    };
+
+    const onKey = (e) => {
+      if (e.key === "Escape") cleanup(hasInput ? null : false);
+      if (e.key === "Enter" && hasInput) cleanup(getResult(true));
+    };
+    document.addEventListener("keydown", onKey);
+
+    buttons.forEach(b => {
+      const btn = document.createElement("button");
+      btn.className = b.accent ? "btn btn-accent" : "btn";
+      if (b.accent) btn.style.width = "auto";
+      btn.textContent = b.label;
+      btn.onclick = () => cleanup(getResult(b.value));
+      actionsEl.appendChild(btn);
+    });
+
+    backdrop.classList.add("open");
+    if (hasInput) {
+      setTimeout(() => { inputEl.focus(); inputEl.select(); }, 20);
+    }
+  });
+}
+
+async function checkMinimumCandidates() {
+  const count = model.options.length;
+  if (count < 2) {
+    await showModal({
+      title: "CRITICAL ERROR: BELOW MINIMUM CANDIDATES",
+      body: `This matrix currently has only ${count} candidate(s).\n\n${MIN_CANDIDATES_MSG}`,
+      isError: true
+    });
+  } else if (count === 2) {
+    await showModal({
+      title: "MINIMUM CANDIDATE THRESHOLD (2 CANDIDATES)",
+      body: "NOTICE: This matrix has only 2 candidates remaining.\n\nIt is essential best practice to maintain at least two candidates that are functionally opposite of one another so you can properly evaluate design trade-offs. You will not be able to remove any more candidates.",
+      isError: false
+    });
+  }
+}
+
+async function notifyDominantCategories(dominantItems, force = false) {
+  const currentDom = new Set(dominantItems.map(d => d.category.trim().toUpperCase()));
+  if (suppressDominantPopup) {
+    activeDominantCats = currentDom;
+    return;
+  }
+  const newlyDominant = force
+    ? [...currentDom]
+    : [...currentDom].filter(c => !activeDominantCats.has(c));
+  activeDominantCats = currentDom;
+
+  if (newlyDominant.length > 0 && dominantItems.length > 0) {
+    const nCats = dominantItems[0].categoryCount;
+    const domLim = Math.round(dominantItems[0].dominantLimit);
+    const lines = dominantItems
+      .map(d => `  • ${d.category.toUpperCase()}: ${d.percentage.toFixed(1)}% (${d.weightPoints} weight pts)`)
+      .join("\n");
+
+    await showModal({
+      title: "CATEGORY WEIGHT IMBALANCE // [DOMINANT]",
+      body: `A category holds excessive decision-making power relative to the ${nCats} categories in this matrix (exceeds the ${domLim}% dominance limit):\n\n${lines}\n\nNo single category should overwhelm all others, as it dictates the outcome of the entire decision matrix. Consider lowering weights in the dominant category or splitting it into distinct subcategories.`,
+      isError: true
+    });
+  }
+}
+
+/* Header Status Computation */
+function computeCandidateHeaderStatuses() {
+  const { totals, failures } = model.calculateTotals();
+  const moe = model.evaluateMarginOfError(10.0);
+  const hasCloseCall = moe.contenders.length > 1;
+  const statuses = {};
+
+  for (const opt of model.options) {
+    const score = totals[opt];
+    const isDq = failures[opt].length > 0;
+    const isTop = !isDq && moe.bestScore !== null && score === moe.bestScore && score > 0;
+    if (isDq) statuses[opt] = "fail";
+    else if (!isDq && moe.contenders.includes(opt) && hasCloseCall) statuses[opt] = "close";
+    else if (isTop) statuses[opt] = "best";
+    else statuses[opt] = "";
+  }
+  return statuses;
+}
+
+/* Render Matrix Table */
+function renderTable() {
+  const thead = document.getElementById("qfdHead");
+  const tbody = document.getElementById("qfdBody");
+  const hdrStatuses = computeCandidateHeaderStatuses();
+  const nOpts = model.options.length;
+
+  let headHtml = `<tr>
+    <th class="align-left">CATEGORY</th>
+    <th class="align-left">CRITERION / DESIGN</th>
+    <th>REQUIREMENT</th>
+    <th>WEIGHT</th>
+    <th>GO/NO-GO</th>`;
+
+  model.options.forEach((opt, i) => {
+    const cls = ["cand-col"];
+    if (i === 0) cls.push("cand-first");
+    if (i === nOpts - 1) cls.push("cand-last");
+    if (i > 0) cls.push("cand-mid");
+    const st = hdrStatuses[opt] || "";
+    const desc = model.optionDescriptions[opt] || "";
+    const titleTip = desc
+      ? `${opt.toUpperCase()}: ${desc} (Double-click to rename or edit description)`
+      : "Double-click to rename or add description";
+    headHtml += `<th class="${cls.join(" ")}" data-opt-idx="${i}" title="${escapeHtml(titleTip)}">
+      <span class="cand-hdr-badge ${st}">${escapeHtml(opt.toUpperCase())}</span>
+      ${desc ? `<span class="cand-desc-sub">${escapeHtml(desc)}</span>` : ""}
+    </th>`;
+  });
+
+  headHtml += `<th class="align-left">RANKING SCALE / NOTES</th></tr>`;
+  thead.innerHTML = headHtml;
+
+  let bodyHtml = "";
+  model.criteria.forEach((crit, idx) => {
+    const isSel = idx === selectedIndex;
+    const wStr = (crit.weight === null || crit.weight === undefined) ? "-" : String(crit.weight);
+    const isGng = crit.go_no_go === "Y";
+    const isWeighted = crit.weight !== null && crit.weight !== undefined;
+
+    bodyHtml += `<tr class="${isSel ? "selected" : ""}" data-row-idx="${idx}">
+      <td>${escapeHtml(crit.category.toUpperCase())}</td>
+      <td>${escapeHtml(crit.name)}</td>
+      <td class="center">${escapeHtml(crit.requirement || "-")}</td>
+      <td class="center" data-col="weight" title="Double-click to cycle weight">${escapeHtml(wStr)}</td>
+      <td class="center" data-col="go_no_go" title="Double-click to toggle Go/No-Go">${isGng ? "YES" : "NO"}</td>`;
+
+    model.options.forEach((opt, optIdx) => {
+      const val = crit.scores[opt];
+      const disp = (val === null || val === undefined) ? (isWeighted ? "-" : "FAIL") : String(val);
+      const isNum = typeof val === "number" && !Number.isNaN(val);
+      const normStr = typeof val === "string" ? val.trim().toUpperCase() : "";
+
+      let badgeCls = "";
+      if ((isGng && QFDModel.isGateFailed(val)) || (isNum && val === 0) || normStr === "FAIL") {
+        badgeCls = "fail";
+      } else if ((isNum && val === 9) || normStr === "PASS") {
+        badgeCls = "pass";
+      }
+
+      const tdCls = ["center", "cand-col"];
+      if (optIdx === 0) tdCls.push("cand-first");
+      if (optIdx === nOpts - 1) tdCls.push("cand-last");
+      if (optIdx > 0) tdCls.push("cand-mid");
+
+      bodyHtml += `<td class="${tdCls.join(" ")}" data-col="opt" data-opt-idx="${optIdx}" title="Double-click to cycle score">
+        <span class="score-pill ${badgeCls}">${escapeHtml(disp)}</span>
+      </td>`;
+    });
+
+    bodyHtml += `<td class="col-notes">${escapeHtml(crit.ranking_notes)}</td></tr>`;
+  });
+
+  tbody.innerHTML = bodyHtml;
+
+  // Bind Header Rename/Describe Double-Click
+  thead.querySelectorAll("th.cand-col").forEach(th => {
+    th.ondblclick = () => {
+      const idx = Number(th.dataset.optIdx);
+      renameOption(model.options[idx]);
+    };
+  });
+
+  // Bind Row Select & Cell Double-Click
+  tbody.querySelectorAll("tr").forEach(tr => {
+    const rIdx = Number(tr.dataset.rowIdx);
+    tr.onclick = () => {
+      selectedIndex = rIdx;
+      renderTable();
+      populateInspector();
+    };
+    tr.ondblclick = (e) => {
+      const td = e.target.closest("td");
+      if (!td) return;
+      const col = td.dataset.col;
+      if (col === "opt") {
+        cycleOptionCell(rIdx, Number(td.dataset.optIdx));
+      } else if (col === "weight") {
+        cycleWeightCell(rIdx);
+      } else if (col === "go_no_go") {
+        toggleGoNoGoCell(rIdx);
+      }
+    };
+  });
+}
+
+function cycleOptionCell(rowIdx, optIdx) {
+  const crit = model.criteria[rowIdx];
+  const opt = model.options[optIdx];
+  if (!crit || !opt) return;
+  const curr = crit.scores[opt];
+
+  if (crit.weight === null || crit.weight === undefined) {
+    const cycle = ["PASS", "FAIL"];
+    const norm = typeof curr === "string" ? curr.trim().toUpperCase() : curr;
+    const nextIdx = cycle.includes(norm) ? (cycle.indexOf(norm) + 1) % cycle.length : 0;
+    crit.scores[opt] = cycle[nextIdx];
+  } else {
+    const cycle = [9, 7, 3, 1, 0];
+    const nextIdx = cycle.includes(curr) ? (cycle.indexOf(curr) + 1) % cycle.length : 0;
+    crit.scores[opt] = cycle[nextIdx];
+  }
+  selectedIndex = rowIdx;
+  setDirty(true);
+  refreshAll();
+}
+
+function cycleWeightCell(rowIdx) {
+  const crit = model.criteria[rowIdx];
+  if (!crit) return;
+  const cycle = [null, 9, 7, 3, 1, 0];
+  const curr = crit.weight;
+  const nextW = cycle.includes(curr) ? cycle[(cycle.indexOf(curr) + 1) % cycle.length] : 9;
+  crit.weight = nextW;
+
+  for (const opt of model.options) {
+    const s = crit.scores[opt];
+    if (nextW === null && typeof s !== "string") {
+      crit.scores[opt] = (typeof s === "number" && s > 0) ? "PASS" : "FAIL";
+    } else if (nextW !== null && typeof s === "string") {
+      crit.scores[opt] = s.trim().toUpperCase() === "PASS" ? 9 : 0;
+    }
+  }
+  selectedIndex = rowIdx;
+  setDirty(true);
+  refreshAll();
+}
+
+function toggleGoNoGoCell(rowIdx) {
+  const crit = model.criteria[rowIdx];
+  if (!crit) return;
+  crit.go_no_go = crit.go_no_go === "Y" ? "N" : "Y";
+  selectedIndex = rowIdx;
+  setDirty(true);
+  refreshAll();
+}
+
+/* Render Inspector */
+function populateInspector() {
+  const catList = document.getElementById("categoryList");
+  const uniqueCats = [...new Set(model.criteria.map(c => c.category).filter(Boolean))].sort();
+  catList.innerHTML = uniqueCats.map(c => `<option value="${escapeHtml(c)}"></option>`).join("");
+
+  const scoresContainer = document.getElementById("optionScoresContainer");
+  scoresContainer.innerHTML = model.options.map(opt => `
+    <div class="opt-score-row">
+      <label>${escapeHtml(opt.toUpperCase())}</label>
+      <select class="field-select opt-score-select" data-opt="${escapeHtml(opt)}">
+        <option value="">(Blank)</option>
+        <option value="9">9</option>
+        <option value="7">7</option>
+        <option value="3">3</option>
+        <option value="1">1</option>
+        <option value="0">0</option>
+        <option value="PASS">PASS</option>
+        <option value="FAIL">FAIL</option>
+      </select>
+    </div>
+  `).join("");
+
+  scoresContainer.querySelectorAll("select").forEach(sel => {
+    sel.onchange = () => applyEditorChanges();
+  });
+
+  if (selectedIndex === null || !model.criteria[selectedIndex]) return;
+  const crit = model.criteria[selectedIndex];
+  document.getElementById("inpCategory").value = crit.category || "";
+  document.getElementById("inpName").value = crit.name || "";
+  document.getElementById("inpReq").value = crit.requirement || "";
+  document.getElementById("inpWeight").value = (crit.weight === null || crit.weight === undefined) ? "" : String(crit.weight);
+  document.getElementById("inpNotes").value = crit.ranking_notes || "";
+
+  document.querySelectorAll('input[name="gngRadio"]').forEach(r => {
+    r.checked = r.value === (crit.go_no_go || "N");
+  });
+
+  scoresContainer.querySelectorAll("select").forEach(sel => {
+    const val = crit.scores[sel.dataset.opt];
+    sel.value = (val === null || val === undefined) ? "" : String(val);
+  });
+}
+
+function parseScoreOrNull(raw) {
+  const txt = raw.trim();
+  if (txt === "") return null;
+  const up = txt.toUpperCase();
+  if (up === "PASS" || up === "FAIL") return up;
+  const num = Number(txt);
+  return Number.isNaN(num) ? null : num;
+}
+
+function applyEditorChanges() {
+  if (selectedIndex === null || !model.criteria[selectedIndex]) return;
+  const crit = model.criteria[selectedIndex];
+  const wRaw = document.getElementById("inpWeight").value.trim();
+  const weight = wRaw === "" ? null : Number(wRaw);
+  const gngEl = document.querySelector('input[name="gngRadio"]:checked');
+
+  const newScores = {};
+  document.querySelectorAll(".opt-score-select").forEach(sel => {
+    newScores[sel.dataset.opt] = parseScoreOrNull(sel.value);
+  });
+
+  crit.category = document.getElementById("inpCategory").value.trim() || "General";
+  crit.name = document.getElementById("inpName").value.trim();
+  crit.requirement = document.getElementById("inpReq").value.trim();
+  crit.weight = Number.isNaN(weight) ? null : weight;
+  crit.go_no_go = gngEl ? gngEl.value : "N";
+  crit.ranking_notes = document.getElementById("inpNotes").value.trim();
+  crit.scores = newScores;
+
+  setDirty(true);
+  refreshAll();
+}
+
+/* Render Scoreboard & Category Weight Balance */
+function renderScoreboardAndCategories() {
+  const { totals, maxPossible, failures } = model.calculateTotals();
+  const moe = model.evaluateMarginOfError(10.0);
+  const ranked = moe.ranked;
+  const bestScore = moe.bestScore;
+  const contenders = moe.contenders;
+  const spreadPct = moe.spreadPct;
+  const hasCloseCall = contenders.length > 1;
+
+  const banner = document.getElementById("leaderBanner");
+  if (ranked.length > 0 && bestScore && bestScore > 0) {
+    const pctBest = maxPossible > 0 ? (bestScore / maxPossible) * 100.0 : 0;
+    if (hasCloseCall) {
+      const cStr = contenders.map(o => `${o.toUpperCase()} (${totals[o]})`).join(" vs ");
+      banner.textContent = `⚠ CLOSE CALL (≤10% MARGIN): ${cStr} — NEGLIGIBLE DIFFERENCE; PICK WHAT BEST AIDS DECISION-MAKER`;
+      banner.style.color = "var(--accent-amber)";
+    } else {
+      banner.textContent = `CLEAR LEADER: ${ranked[0].toUpperCase()} (${bestScore} / ${maxPossible} PTS — ${pctBest.toFixed(1)}%)`;
+      banner.style.color = "var(--status-pass)";
+    }
+  } else if (ranked.length === 0) {
+    banner.textContent = "ALL CANDIDATES FAILED MANDATORY GO/NO-GO GATES";
+    banner.style.color = "var(--status-fail)";
+  } else {
+    banner.textContent = "ENTER RATINGS TO RANK ELIGIBLE CANDIDATES";
+    banner.style.color = "var(--accent-amber)";
+  }
+
+  const rankMap = {};
+  let currRank = 1;
+  ranked.forEach((o, i) => {
+    if (i > 0 && totals[o] < totals[ranked[i - 1]]) currRank = i + 1;
+    rankMap[o] = currRank;
+  });
+
+  const cardsHtml = model.options.map(opt => {
+    const score = totals[opt];
+    const pct = maxPossible > 0 ? (score / maxPossible) * 100.0 : 0;
+    const failedGates = failures[opt];
+    const isDq = failedGates.length > 0;
+    const isTop = !isDq && bestScore !== null && score === bestScore && score > 0;
+    const isContender = !isDq && contenders.includes(opt) && hasCloseCall;
+    const desc = model.optionDescriptions[opt] || "";
+
+    let cardCls = "sb-card";
+    let badge = "";
+    let badgeColor = "var(--text-secondary)";
+    let detail = desc ? `${desc} • ALL GATES PASSED` : "ALL GO/NO-GO GATES PASSED";
+
+    if (isDq) {
+      cardCls += " fail";
+      badge = `DISQUALIFIED (${failedGates.length} NO-GO FAIL)`;
+      badgeColor = "var(--status-fail)";
+      detail = failedGates.length === 1
+        ? `FAILED: ${failedGates[0]}`
+        : `FAILED: Multiple failed criteria (${failedGates.length} gates)`;
+    } else if (isContender) {
+      cardCls += " close";
+      const gap = spreadPct[opt] || 0;
+      badge = isTop ? "⚠ TIED / CLOSE LEADER (≤10% SPREAD)" : `⚠ STATISTICAL TIE (-${gap.toFixed(1)}% FROM #1)`;
+      badgeColor = "var(--accent-amber)";
+      detail = desc ? `${desc} • ≤10% NEGLIGIBLE SPREAD` : "WITHIN ±10% ERROR MARGIN — REVIEW TRADE-OFFS";
+    } else if (isTop) {
+      cardCls += " best";
+      badge = "★ RANK #1  //  CLEAR LEADER (>10% LEAD)";
+      badgeColor = "var(--status-pass)";
+    } else {
+      const rNum = rankMap[opt] || "-";
+      const gap = spreadPct[opt] || 0;
+      badge = (bestScore && bestScore > 0) ? `RANK #${rNum}  //  ELIGIBLE (-${gap.toFixed(1)}%)` : `RANK #${rNum}  //  ELIGIBLE`;
+      badgeColor = score > 0 ? "var(--accent-cyan)" : "var(--text-secondary)";
+    }
+
+    return `<div class="${cardCls}">
+      <div class="sb-card-title">${escapeHtml(opt.toUpperCase())}  //  ${score} PTS (${pct.toFixed(1)}%)</div>
+      <div class="sb-card-badge" style="color:${badgeColor}">${escapeHtml(badge)}</div>
+      <div class="sb-card-detail">${escapeHtml(detail)}</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("scoreboardCards").innerHTML = cardsHtml;
+
+  // Category Weight Balance (Two-Tier Thresholds)
+  const { breakdown, totalWeight } = model.calculateCategoryWeights();
+  document.getElementById("totalWeightLabel").textContent = `TOTAL: ${totalWeight} WT PTS`;
+  const catContainer = document.getElementById("catBalanceContainer");
+
+  if (breakdown.length === 0) {
+    catContainer.innerHTML = "";
+    return;
+  }
+
+  const dominantItems = breakdown.filter(b => b.status === "dominant");
+  const highItems = breakdown.filter(b => b.status === "high");
+
+  let catHtml = breakdown.map(item => {
+    const tag = item.status === "dominant" ? " [DOMINANT]" : (item.status === "high" ? " [HIGH]" : "");
+    const fillW = Math.min(Math.max(item.percentage, 0), 100);
+    return `<div class="cat-row ${item.status}">
+      <div class="cat-header">
+        <span class="cat-name ${item.status}">${escapeHtml(item.category.toUpperCase())}${tag}</span>
+        <span class="cat-meta ${item.status}">${item.weightPoints} wt (${item.maxScorePoints} max) | ${item.percentage.toFixed(1)}%</span>
+      </div>
+      <div class="cat-bar-bg">
+        <div class="cat-bar-fill ${item.status}" style="width:${fillW}%"></div>
+      </div>
+    </div>`;
+  }).join("");
+
+  const nCats = breakdown[0].categoryCount;
+  const highLim = Math.round(breakdown[0].highLimit);
+  const domLim = Math.round(breakdown[0].dominantLimit);
+
+  if (dominantItems.length > 0) {
+    const names = dominantItems.map(d => `'${d.category.toUpperCase()}' (${d.percentage.toFixed(1)}%)`).join(", ");
+    catHtml += `<div class="inline-alert dominant">
+      ✖ DOMINANT CATEGORY IMBALANCE (&gt;${domLim}% LIMIT FOR ${nCats} CATEGORIES): ${escapeHtml(names)} holds disproportionate decision-making power relative to the number of categories.
+    </div>`;
+  } else if (highItems.length > 0) {
+    const names = highItems.map(h => `'${h.category.toUpperCase()}' (${h.percentage.toFixed(1)}%)`).join(", ");
+    catHtml += `<div class="inline-alert high">
+      ⚠ HIGH CATEGORY SHARE (&gt;${highLim}% WARNING FOR ${nCats} CATEGORIES): ${escapeHtml(names)} carries elevated weight—consider splitting or rebalancing criteria.
+    </div>`;
+  }
+
+  catContainer.innerHTML = catHtml;
+  notifyDominantCategories(dominantItems);
+}
+
+function refreshAll() {
+  document.getElementById("matrixTitleInput").value = model.title;
+  renderTable();
+  populateInspector();
+  renderScoreboardAndCategories();
+}
+
+/* Row & Column CRUD */
+function addCriterion() {
+  const defaultCat = (selectedIndex !== null && model.criteria[selectedIndex])
+    ? model.criteria[selectedIndex].category
+    : "General";
+  const scores = {};
+  model.options.forEach(o => { scores[o] = 0; });
+  const newItem = {
+    category: defaultCat,
+    name: "New Criterion",
+    requirement: "",
+    weight: 3,
+    go_no_go: "N",
+    scores,
+    ranking_notes: "1: Low, 3: Med, 9: High"
+  };
+  const pos = selectedIndex !== null ? selectedIndex + 1 : model.criteria.length;
+  model.criteria.splice(pos, 0, newItem);
+  selectedIndex = pos;
+  setDirty(true);
+  refreshAll();
+}
+
+function duplicateCriterion() {
+  if (selectedIndex === null || !model.criteria[selectedIndex]) return;
+  const orig = model.criteria[selectedIndex];
+  const copy = { ...orig, name: `${orig.name} (Copy)`, scores: { ...orig.scores } };
+  model.criteria.splice(selectedIndex + 1, 0, copy);
+  selectedIndex += 1;
+  setDirty(true);
+  refreshAll();
+}
+
+function moveCriterion(delta) {
+  if (selectedIndex === null) return;
+  const next = selectedIndex + delta;
+  if (next < 0 || next >= model.criteria.length) return;
+  const arr = model.criteria;
+  [arr[selectedIndex], arr[next]] = [arr[next], arr[selectedIndex]];
+  selectedIndex = next;
+  setDirty(true);
+  refreshAll();
+}
+
+function deleteCriterion() {
+  if (selectedIndex === null || !model.criteria[selectedIndex]) return;
+  model.criteria.splice(selectedIndex, 1);
+  selectedIndex = model.criteria.length > 0 ? Math.min(selectedIndex, model.criteria.length - 1) : null;
+  setDirty(true);
+  refreshAll();
+}
+
+function nextAlphabeticalOptionName() {
+  const existing = new Set(model.options.map(o => o.trim().toUpperCase()));
+  let idx = 0;
+  while (true) {
+    let n = idx;
+    const chars = [];
+    while (true) {
+      chars.push(String.fromCharCode(65 + (n % 26)));
+      n = Math.floor(n / 26) - 1;
+      if (n < 0) break;
+    }
+    const candidate = chars.reverse().join("");
+    if (!existing.has(candidate)) return candidate;
+    idx++;
+  }
+}
+
+async function addOption() {
+  const def = nextAlphabeticalOptionName();
+  const res = await showModal({
+    title: "ADD CANDIDATE",
+    body: "Define a functionally distinct candidate and give it a brief description so reviewers understand its design approach:",
+    hasInput: true,
+    inputLabel: `CANDIDATE NAME (DEFAULTS TO '${def}')`,
+    defaultValue: def,
+    hasInput2: true,
+    inputLabel2: "FUNCTIONAL DESCRIPTION (E.G., 'HIGH-STIFFNESS COMPOSITE' OR 'LOW-COST STAMPED ALLOY')",
+    defaultValue2: "",
+    buttons: [
+      { label: "CANCEL", value: false },
+      { label: "ADD CANDIDATE", value: true, accent: true }
+    ]
+  });
+  if (!res) return;
+  const name = (res.value1 || "").trim() || def;
+  const desc = (res.value2 || "").trim();
+  if (model.options.includes(name)) {
+    await showModal({ title: "DUPLICATE NAME", body: `'${name}' already exists.`, isError: true });
+    return;
+  }
+  model.options.push(name);
+  model.optionDescriptions[name] = desc;
+  for (const crit of model.criteria) {
+    crit.scores[name] = (crit.weight !== null && crit.weight !== undefined) ? 0 : "FAIL";
+  }
+  setDirty(true);
+  refreshAll();
+}
+
+async function renameOption(preselect = null) {
+  if (model.options.length === 0) return;
+  let oldName = preselect;
+  if (!oldName || !model.options.includes(oldName)) {
+    const raw = await showModal({
+      title: "SELECT CANDIDATE TO EDIT",
+      body: `Current candidates: ${model.options.join(", ")}`,
+      hasInput: true,
+      inputLabel: "CANDIDATE NAME",
+      defaultValue: model.options[0],
+      buttons: [
+        { label: "CANCEL", value: false },
+        { label: "NEXT", value: true, accent: true }
+      ]
+    });
+    if (!raw) return;
+    oldName = model.options.find(o => o.toLowerCase() === raw.trim().toLowerCase());
+    if (!oldName) {
+      await showModal({ title: "NOT FOUND", body: `Candidate '${raw}' was not found.`, isError: true });
+      return;
+    }
+  }
+
+  const res = await showModal({
+    title: `EDIT CANDIDATE // ${oldName.toUpperCase()}`,
+    body: "Update the candidate's name or its functional description:",
+    hasInput: true,
+    inputLabel: "CANDIDATE NAME",
+    defaultValue: oldName,
+    hasInput2: true,
+    inputLabel2: "FUNCTIONAL DESCRIPTION",
+    defaultValue2: model.optionDescriptions[oldName] || "",
+    buttons: [
+      { label: "CANCEL", value: false },
+      { label: "SAVE", value: true, accent: true }
+    ]
+  });
+  if (!res) return;
+  const newName = (res.value1 || "").trim() || oldName;
+  const newDesc = (res.value2 || "").trim();
+
+  if (newName !== oldName && model.options.includes(newName)) {
+    await showModal({ title: "DUPLICATE NAME", body: `'${newName}' already exists.`, isError: true });
+    return;
+  }
+
+  if (newName !== oldName) {
+    model.options[model.options.indexOf(oldName)] = newName;
+    delete model.optionDescriptions[oldName];
+    for (const crit of model.criteria) {
+      crit.scores[newName] = crit.scores[oldName];
+      delete crit.scores[oldName];
+    }
+  }
+  model.optionDescriptions[newName] = newDesc;
+  setDirty(true);
+  refreshAll();
+}
+
+async function removeOption() {
+  if (model.options.length <= 2) {
+    await showModal({
+      title: "CANNOT REMOVE CANDIDATE — MINIMUM 2 REQUIRED",
+      body: MIN_CANDIDATES_MSG,
+      isError: true
+    });
+    return;
+  }
+
+  const raw = await showModal({
+    title: "REMOVE CANDIDATE",
+    body: `Current candidates: ${model.options.join(", ")}`,
+    hasInput: true,
+    inputLabel: "ENTER CANDIDATE NAME TO REMOVE",
+    defaultValue: model.options[model.options.length - 1],
+    buttons: [
+      { label: "CANCEL", value: false },
+      { label: "REMOVE", value: true, accent: true }
+    ]
+  });
+  if (!raw) return;
+  const target = model.options.find(o => o.toLowerCase() === raw.trim().toLowerCase());
+  if (!target) {
+    await showModal({ title: "NOT FOUND", body: `Candidate '${raw}' was not found.`, isError: true });
+    return;
+  }
+
+  model.options = model.options.filter(o => o !== target);
+  delete model.optionDescriptions[target];
+  for (const crit of model.criteria) {
+    delete crit.scores[target];
+  }
+  setDirty(true);
+  refreshAll();
+  if (model.options.length <= 2) {
+    await checkMinimumCandidates();
+  }
+}
+
+/* File I/O */
+async function confirmDiscard() {
+  if (!isDirty) return true;
+  return await showModal({
+    title: "UNSAVED CHANGES",
+    body: "You have unsaved changes in your QFD matrix.\n\nDiscard changes and continue?",
+    buttons: [
+      { label: "CANCEL", value: false },
+      { label: "DISCARD & CONTINUE", value: true, accent: true }
+    ]
+  });
+}
+
+async function resetModel(data, label, skipPrompts = false) {
+  if (!skipPrompts && !(await confirmDiscard())) return;
+  activeDominantCats = new Set();
+  model.loadDict(data);
+  selectedIndex = model.criteria.length > 0 ? 0 : null;
+  currentFileName = label;
+  setDirty(false);
+  refreshAll();
+  if (!skipPrompts) {
+    await checkMinimumCandidates();
+  }
+}
+
+function newMatrix() {
+  resetModel({
+    title: "NEW DECISION MATRIX",
+    options: ["A", "B"],
+    option_descriptions: {
+      A: "Baseline / Conservative option",
+      B: "Functionally opposite alternative"
+    },
+    criteria: [{ category: "Primary", name: "Cost", requirement: "< $1,000", weight: 9, go_no_go: "Y", scores: { A: 0, B: 0 }, ranking_notes: "1: High, 3: Med, 9: Low" }]
+  }, "Unsaved Matrix");
+}
+
+function loadSample() {
+  resetModel(DEFAULT_DATA, "Sample Engineering Matrix");
+}
+
+async function openJsonFile() {
+  if (!(await confirmDiscard())) return;
+  const inp = document.getElementById("jsonFileInput");
+  inp.value = "";
+  inp.click();
+}
+
+document.getElementById("jsonFileInput").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    activeDominantCats = new Set();
+    model.loadDict(parsed);
+    selectedIndex = model.criteria.length > 0 ? 0 : null;
+    currentFileName = file.name;
+    setDirty(false);
+    refreshAll();
+    await checkMinimumCandidates();
+  } catch (err) {
+    await showModal({ title: "OPEN ERROR", body: `Could not load JSON file:\n${err.message}`, isError: true });
+  }
+};
+
+function downloadBlob(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function saveJsonFile() {
+  model.title = document.getElementById("matrixTitleInput").value.trim() || "QFD DECISION MATRIX";
+  const safeName = model.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "qfd_matrix";
+  const fname = `${safeName}.qfd.json`;
+  downloadBlob(JSON.stringify(model.toDict(), null, 2), fname, "application/json");
+  currentFileName = fname;
+  setDirty(false);
+}
+
+function csvCell(val) {
+  const s = val === null || val === undefined ? "" : String(val);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function exportCsvFile() {
+  model.title = document.getElementById("matrixTitleInput").value.trim() || "QFD DECISION MATRIX";
+  const { totals, failures } = model.calculateTotals();
+  const moe = model.evaluateMarginOfError(10.0);
+  const rows = [];
+
+  rows.push([model.title]);
+  rows.push(["Category", "Criterion / Design", "Requirement", "Weighting", "Go/No Go", ...model.options, "Ranking"]);
+  if (Object.values(model.optionDescriptions).some(Boolean)) {
+    rows.push(["Candidate Description", "", "", "", "--->", ...model.options.map(o => model.optionDescriptions[o] || ""), ""]);
+  }
+  for (const crit of model.criteria) {
+    rows.push([
+      crit.category,
+      crit.name,
+      crit.requirement,
+      crit.weight === null ? "" : crit.weight,
+      crit.go_no_go,
+      ...model.options.map(o => crit.scores[o] === null ? "" : crit.scores[o]),
+      crit.ranking_notes
+    ]);
+  }
+  rows.push(["***", "", "", "", ""]);
+  rows.push(["Score", "", "", "", "--->", ...model.options.map(o => totals[o]), ""]);
+  rows.push(["Go/No-Go Status", "", "", "", "--->", ...model.options.map(o => failures[o].length > 0 ? "FAIL" : "PASS"), ""]);
+
+  const notes = model.options.map(o => {
+    if (failures[o].length > 0) return "DISQUALIFIED";
+    if (moe.contenders.includes(o) && moe.contenders.length > 1) return `CLOSE CALL (-${(moe.spreadPct[o] || 0).toFixed(1)}%)`;
+    if (moe.ranked.length > 0 && o === moe.ranked[0]) return "CLEAR LEADER";
+    return `-${(moe.spreadPct[o] || 0).toFixed(1)}%`;
+  });
+  rows.push(["Decision Confidence (10% Tol.)", "", "", "", "--->", ...notes, ""]);
+  rows.push([]);
+  rows.push(["Category Weight Balance", "Weight Points", "Max Score Points", "Share (%)", "Balance Status"]);
+  const { breakdown, totalWeight } = model.calculateCategoryWeights();
+  for (const b of breakdown) {
+    rows.push([b.category, b.weightPoints, b.maxScorePoints, `${b.percentage.toFixed(1)}%`, b.status.toUpperCase()]);
+  }
+  rows.push(["Total", totalWeight, totalWeight * 9, "100.0%", ""]);
+
+  const csvText = rows.map(r => r.map(csvCell).join(",")).join("\r\n");
+  const safeName = model.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "qfd_matrix";
+  downloadBlob(csvText, `${safeName}.csv`, "text/csv;charset=utf-8");
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/* -------------------------------------------------------------------------
+   Interactive On-Demand Tutorial Engine
+   (Smooth Smart Auto-Positioning + Manual Drag + Temporary Beacon Spotlight)
+------------------------------------------------------------------------- */
+const TUTORIAL_STEPS = [
+  {
+    title: "STEP 1: DEFINE THE PROBLEM (FIRST PRINCIPLES)",
+    highlightId: "matrixTitleInput",
+    beaconIds: ["matrixTitleInput"],
+    dockZone: "bottom-right",
+    body: `Start with a clear, concise problem statement in the <strong>Matrix Title</strong> bar. Keep it simple: strip away assumptions and break the problem down to fundamental physics, cost, and operational constraints before jumping to solutions.
+    <ul>
+      <li><strong>Ask "What must be true?"</strong> Separate hard physical limits from nice-to-have preferences.</li>
+      <li><strong>Avoid baking a solution into the title:</strong> Frame the goal (e.g., <em>"Structural Bracket Trade Study"</em>), not a preconceived part.</li>
+    </ul>`,
+    tryHtml: `<strong>Try it now:</strong> Edit the highlighted <em>Matrix Title</em> at the top, or click below to load a clean blank workspace to practice from scratch.`,
+    actions: [
+      { label: "FOCUS MATRIX TITLE", run: () => { const el = document.getElementById("matrixTitleInput"); el.focus(); el.select(); } },
+      { label: "LOAD CLEAN STARTER MATRIX", run: () => resetModel({
+        title: "FIRST-PRINCIPLES TRADE STUDY",
+        options: ["A", "B"],
+        option_descriptions: { A: "Baseline approach", B: "Functionally opposite approach" },
+        criteria: [
+          { category: "Physics & Function", name: "Primary Load Capacity", requirement: ">= 500 lbf", weight: 9, go_no_go: "Y", scores: { A: null, B: null }, ranking_notes: "1: <500 lbf, 3: 500-650 lbf, 9: >650 lbf" },
+          { category: "Cost & Schedule", name: "Unit Cost", requirement: "< $250", weight: 9, go_no_go: "N", scores: { A: null, B: null }, ranking_notes: "1: >$250, 3: $150-$250, 9: <$150" }
+        ]
+      }, "Tutorial Practice Matrix", true) }
+    ]
+  },
+  {
+    title: "STEP 2: DEVELOP CRITERIA & BALANCE WEIGHTS",
+    highlightId: "inspectorPanel",
+    secondHighlightId: "catBalancePanel",
+    beaconIds: ["btnAddCrit", "inpWeight", "catBalancePanel"],
+    dockZone: "bottom-left",
+    body: `Define your evaluation criteria and weights <strong>before</strong> looking at or scoring candidates to try and avoid confirmation bias.
+    <ul>
+      <li><strong>Set Objective Targets:</strong> Fill in measurable <em>Requirements</em> and explicit <em>Ranking Scale Notes</em> (what earns a 1, 3, or 9).</li>
+      <li><strong>Separate Gates from Trade-offs:</strong> Use <em>Go/No-Go = YES</em> for strict pass/fail constraints, and weights (<code>1, 3, 7, 9</code>) for trade-off priorities.</li>
+      <li><strong>Keep Category Weights Even:</strong> Watch the <em>Category Weight Balance</em> panel on the right—no single category should blow the others out of the water (<code>[HIGH]</code> amber / <code>[DOMINANT]</code> red).</li>
+    </ul>`,
+    tryHtml: `<strong>Try it now:</strong> Click <em>+ CRITERION</em> or adjust weights in the right sidebar—this guide smoothly moved left so the entire right sidebar stays visible!`,
+    actions: [
+      { label: "+ ADD SAMPLE CRITERION", run: () => addCriterion() },
+      { label: "SCROLL TO WEIGHT BALANCE", run: () => document.getElementById("catBalancePanel").scrollIntoView({ behavior: "smooth", block: "nearest" }) }
+    ]
+  },
+  {
+    title: "STEP 3: DEFINE FUNCTIONALLY OPPOSITE CANDIDATES",
+    highlightId: "btnAddCand",
+    secondHighlightId: "btnRenCand",
+    beaconIds: ["btnAddCand", "btnRenCand"],
+    dockZone: "bottom-right",
+    body: `Now introduce your design candidates and give each a clear functional description (double-click any candidate column header or click <em>RENAME / DESCRIBE</em>).
+    <ul>
+      <li><strong>Minimum 2 Contrasting Candidates:</strong> Always include at least two candidates that are <em>functionally opposite</em> (e.g., high-performance/higher-cost vs. simple/low-cost) so you expose real trade-offs.</li>
+      <li><strong>Document the Concept:</strong> Add a concise description under each candidate name so every reviewer evaluates the same architecture.</li>
+    </ul>`,
+    tryHtml: `<strong>Try it now:</strong> Click <em>RENAME / DESCRIBE</em> to add descriptions to your candidates, or add a third contrasting candidate.`,
+    actions: [
+      { label: "DESCRIBE CANDIDATE 'A'", run: () => renameOption(model.options[0]) },
+      { label: "+ ADD CONTRASTING CANDIDATE", run: () => addOption() }
+    ]
+  },
+  {
+    title: "STEP 4: EVALUATE CANDIDATES (PASS/FAIL & 1–9 SCALE)",
+    highlightId: "gridPane",
+    beaconIds: ["gridPane"],
+    dockZone: "bottom-right",
+    body: `Score every candidate objectively against your pre-defined criteria and ranking notes:
+    <ul>
+      <li><strong>Unweighted Gates:</strong> Use <code>PASS</code> or <code>FAIL</code>. Any <code>FAIL</code> on a mandatory <em>Go/No-Go = YES</em> row immediately disqualifies that candidate.</li>
+      <li><strong>Weighted Criteria:</strong> Score on the non-linear <code>1, 3, 7, 9</code> scale (or <code>0</code> for complete failure) to create clear separation between weak and strong designs.</li>
+      <li><strong>Quick Entry:</strong> Double-click any cell directly in the matrix table to cycle through ratings.</li>
+    </ul>`,
+    tryHtml: `<strong>Try it now:</strong> Double-click any candidate score cell in the table (or click below to cycle the selected row's first score) and watch the status badges update.`,
+    actions: [
+      { label: "CYCLE SELECTED ROW SCORE", run: () => { if (selectedIndex !== null) cycleOptionCell(selectedIndex, 0); } }
+    ]
+  },
+  {
+    title: "STEP 5: CHOOSE THE IDEAL CANDIDATE (±10% RULE)",
+    highlightId: "scoreboardPanel",
+    beaconIds: ["scoreboardPanel", "btnExportCsv"],
+    dockZone: "top-right",
+    body: `Review the <strong>Live Decision Scoreboard</strong> at the bottom—and remember that a QFD matrix is a decision <em>aid</em>, not an autopilot:
+    <ul>
+      <li><strong>Question #1:</strong> The highest score is not automatically the ideal choice; ask if a critical real-world constraint or risk was missed.</li>
+      <li><strong>The 10% Margin-of-Error Rule:</strong> If two eligible candidates are within <strong>10%</strong> of each other, the numerical difference is negligible (within human scoring error).</li>
+      <li><strong>Human Judgment Wins Ties:</strong> In a close call, select the candidate that best aids the person or team living with the decision at the end of the day.</li>
+    </ul>`,
+    tryHtml: `<strong>You're ready!</strong> Export your completed trade study to <em>.qfd.json</em> (to revisit later) or <em>.csv</em> (for Excel/reports).`,
+    actions: [
+      { label: "LOAD FULL SAMPLE MATRIX", run: () => resetModel(DEFAULT_DATA, "Sample Engineering Matrix", true) },
+      { label: "EXPORT CSV", run: () => exportCsvFile() }
+    ]
+  }
+];
+
+let tutorialActive = false;
+let tutorialStepIdx = 0;
+let beaconTimer = null;
+let tutPos = { x: 24, y: 24 };
+let userDraggedThisStep = false;
+
+function clearTutorialHighlights() {
+  document.querySelectorAll(".tutorial-highlight").forEach(el => {
+    el.classList.remove("tutorial-highlight", "beacon-active");
+  });
+}
+
+function clearBeaconSpotlight() {
+  if (beaconTimer) {
+    clearTimeout(beaconTimer);
+    beaconTimer = null;
+  }
+  const backdrop = document.getElementById("tutSpotlightBackdrop");
+  if (backdrop) backdrop.classList.remove("active");
+  document.querySelectorAll(".beacon-active").forEach(el => el.classList.remove("beacon-active"));
+}
+
+function triggerBeaconSpotlight(ids) {
+  clearBeaconSpotlight();
+  if (!tutorialActive || !ids || ids.length === 0) return;
+
+  const backdrop = document.getElementById("tutSpotlightBackdrop");
+  backdrop.classList.add("active");
+
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.add("tutorial-highlight", "beacon-active");
+    }
+  });
+
+  // Automatically fade out the dark/blur spotlight and pulsing beacon after 5 seconds
+  beaconTimer = setTimeout(() => {
+    backdrop.classList.remove("active");
+    document.querySelectorAll(".beacon-active").forEach(el => el.classList.remove("beacon-active"));
+    beaconTimer = null;
+  }, 5000);
+}
+
+function clampTutorialPos(x, y) {
+  const card = document.getElementById("tutorialCard");
+  const rect = card.getBoundingClientRect();
+  const w = rect.width || 430;
+  const h = rect.height || 300;
+  const pad = 12;
+  const maxX = Math.max(pad, window.innerWidth - w - pad);
+  const maxY = Math.max(pad, window.innerHeight - h - pad);
+  return {
+    x: Math.min(Math.max(pad, x), maxX),
+    y: Math.min(Math.max(pad, y), maxY)
+  };
+}
+
+function setTutorialPosition(x, y) {
+  const clamped = clampTutorialPos(x, y);
+  tutPos = clamped;
+  const card = document.getElementById("tutorialCard");
+  card.style.transform = `translate3d(${Math.round(clamped.x)}px, ${Math.round(clamped.y)}px, 0)`;
+}
+
+function positionTutorialForZone(zone) {
+  const card = document.getElementById("tutorialCard");
+  const rect = card.getBoundingClientRect();
+  const w = rect.width || 430;
+  const h = rect.height || 310;
+  const sb = document.getElementById("scoreboardPanel");
+  const sbHeight = sb ? sb.getBoundingClientRect().height : 140;
+  const topSafe = 86;
+  const bottomSafe = Math.max(20, sbHeight + 14);
+
+  let targetX = window.innerWidth - w - 24;
+  let targetY = window.innerHeight - h - bottomSafe;
+
+  if (zone === "bottom-left") {
+    targetX = 22;
+    targetY = window.innerHeight - h - bottomSafe;
+  } else if (zone === "top-right") {
+    targetX = window.innerWidth - w - 24;
+    targetY = topSafe;
+  } else if (zone === "top-left") {
+    targetX = 22;
+    targetY = topSafe;
+  } else {
+    targetX = window.innerWidth - w - 24;
+    targetY = window.innerHeight - h - bottomSafe;
+  }
+
+  setTutorialPosition(targetX, targetY);
+}
+
+function renderTutorialStep(withBeacon = true) {
+  const card = document.getElementById("tutorialCard");
+  const btnTut = document.getElementById("btnTutorial");
+  clearTutorialHighlights();
+  clearBeaconSpotlight();
+
+  if (!tutorialActive) {
+    card.classList.remove("open");
+    btnTut.classList.remove("active");
+    return;
+  }
+
+  card.classList.add("open");
+  btnTut.classList.add("active");
+
+  const step = TUTORIAL_STEPS[tutorialStepIdx];
+  document.getElementById("tutStepPill").textContent = `STEP ${tutorialStepIdx + 1} OF ${TUTORIAL_STEPS.length}`;
+  document.getElementById("tutTitle").textContent = step.title;
+  document.getElementById("tutBody").innerHTML = step.body;
+
+  // Progress bar segments
+  const progEl = document.getElementById("tutProgress");
+  progEl.innerHTML = TUTORIAL_STEPS.map((_, i) => {
+    const cls = i === tutorialStepIdx ? "active" : (i < tutorialStepIdx ? "done" : "");
+    return `<div class="tut-dot ${cls}" data-step="${i}" title="Jump to Step ${i + 1}"></div>`;
+  }).join("");
+  progEl.querySelectorAll(".tut-dot").forEach(dot => {
+    dot.onclick = () => {
+      tutorialStepIdx = Number(dot.dataset.step);
+      userDraggedThisStep = false;
+      renderTutorialStep(true);
+    };
+  });
+
+  // Try-it box + interactive buttons
+  const tryBox = document.getElementById("tutTryBox");
+  tryBox.innerHTML = `<div>${step.tryHtml}</div><div class="tut-try-actions" id="tutTryActions"></div>`;
+  const actContainer = document.getElementById("tutTryActions");
+  (step.actions || []).forEach(act => {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.style.fontSize = "10.5px";
+    b.style.padding = "4px 8px";
+    b.textContent = act.label;
+    b.onclick = () => act.run();
+    actContainer.appendChild(b);
+  });
+
+  // Add subtle persistent highlight to target UI regions
+  [step.highlightId, step.secondHighlightId].forEach(id => {
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (target) target.classList.add("tutorial-highlight");
+  });
+
+  const prevBtn = document.getElementById("tutPrevBtn");
+  const nextBtn = document.getElementById("tutNextBtn");
+  prevBtn.disabled = tutorialStepIdx === 0;
+  prevBtn.style.opacity = tutorialStepIdx === 0 ? "0.45" : "1";
+  nextBtn.textContent = tutorialStepIdx === TUTORIAL_STEPS.length - 1 ? "FINISH ✓" : "NEXT →";
+
+  // Smoothly glide card to unobstructed dock zone for this step
+  requestAnimationFrame(() => {
+    positionTutorialForZone(step.dockZone || "bottom-right");
+    if (withBeacon) {
+      triggerBeaconSpotlight(step.beaconIds || [step.highlightId]);
+    }
+  });
+}
+
+function toggleTutorial(forceState = null) {
+  tutorialActive = forceState !== null ? forceState : !tutorialActive;
+  if (tutorialActive) {
+    tutorialStepIdx = 0;
+    userDraggedThisStep = false;
+  }
+  renderTutorialStep(true);
+}
+
+/* Manual Drag-to-Move Support for Tutorial Card */
+(() => {
+  const card = document.getElementById("tutorialCard");
+  const handle = document.getElementById("tutDragHandle");
+  let isDragging = false;
+  let startMouseX = 0;
+  let startMouseY = 0;
+  let startCardX = 0;
+  let startCardY = 0;
+
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    isDragging = true;
+    userDraggedThisStep = true;
+    card.classList.add("dragging");
+    startMouseX = e.clientX;
+    startMouseY = e.clientY;
+    startCardX = tutPos.x;
+    startCardY = tutPos.y;
+    handle.setPointerCapture(e.pointerId);
+  });
+
+  handle.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - startMouseX;
+    const dy = e.clientY - startMouseY;
+    setTutorialPosition(startCardX + dx, startCardY + dy);
+  });
+
+  const endDrag = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    card.classList.remove("dragging");
+    if (handle.hasPointerCapture(e.pointerId)) {
+      handle.releasePointerCapture(e.pointerId);
+    }
+  };
+  handle.addEventListener("pointerup", endDrag);
+  handle.addEventListener("pointercancel", endDrag);
+
+  window.addEventListener("resize", () => {
+    if (!tutorialActive) return;
+    if (userDraggedThisStep) {
+      setTutorialPosition(tutPos.x, tutPos.y);
+    } else {
+      const step = TUTORIAL_STEPS[tutorialStepIdx];
+      positionTutorialForZone(step.dockZone || "bottom-right");
+    }
+  });
+})();
+
+document.getElementById("btnTutorial").onclick = () => toggleTutorial();
+document.getElementById("tutCloseBtn").onclick = () => toggleTutorial(false);
+document.getElementById("tutPrevBtn").onclick = () => {
+  if (tutorialStepIdx > 0) {
+    tutorialStepIdx--;
+    userDraggedThisStep = false;
+    renderTutorialStep(true);
+  }
+};
+document.getElementById("tutNextBtn").onclick = () => {
+  if (tutorialStepIdx < TUTORIAL_STEPS.length - 1) {
+    tutorialStepIdx++;
+    userDraggedThisStep = false;
+    renderTutorialStep(true);
+  } else {
+    toggleTutorial(false);
+  }
+};
+
+/* Wire Up Menus, Buttons & Keyboard Shortcuts */
+document.querySelectorAll(".menu-trigger[data-menu]").forEach(btn => {
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    const grp = btn.parentElement;
+    const wasOpen = grp.classList.contains("open");
+    document.querySelectorAll(".menu-group").forEach(g => g.classList.remove("open"));
+    if (!wasOpen) grp.classList.add("open");
+  };
+});
+document.addEventListener("click", () => {
+  document.querySelectorAll(".menu-group").forEach(g => g.classList.remove("open"));
+});
+
+document.getElementById("menuNew").onclick = newMatrix;
+document.getElementById("menuSample").onclick = loadSample;
+document.getElementById("menuOpen").onclick = openJsonFile;
+document.getElementById("menuSave").onclick = saveJsonFile;
+document.getElementById("menuCsv").onclick = exportCsvFile;
+document.getElementById("menuAddOpt").onclick = addOption;
+document.getElementById("menuRenOpt").onclick = () => renameOption();
+document.getElementById("menuRemOpt").onclick = removeOption;
+
+document.getElementById("btnAddCrit").onclick = addCriterion;
+document.getElementById("btnDupCrit").onclick = duplicateCriterion;
+document.getElementById("btnUpCrit").onclick = () => moveCriterion(-1);
+document.getElementById("btnDownCrit").onclick = () => moveCriterion(1);
+document.getElementById("btnDelCrit").onclick = deleteCriterion;
+document.getElementById("btnAddCand").onclick = addOption;
+document.getElementById("btnRenCand").onclick = () => renameOption();
+document.getElementById("btnRemCand").onclick = removeOption;
+document.getElementById("btnExportCsv").onclick = exportCsvFile;
+document.getElementById("btnApplyChanges").onclick = applyEditorChanges;
+
+document.getElementById("matrixTitleInput").onchange = (e) => {
+  model.title = e.target.value.trim() || "QFD DECISION MATRIX";
+  setDirty(true);
+};
+
+document.querySelectorAll('input[name="gngRadio"]').forEach(r => {
+  r.onchange = applyEditorChanges;
+});
+document.getElementById("inpWeight").onchange = applyEditorChanges;
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && tutorialActive && !document.getElementById("modalBackdrop").classList.contains("open")) {
+    toggleTutorial(false);
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    saveJsonFile();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") {
+    e.preventDefault();
+    openJsonFile();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") {
+    e.preventDefault();
+    newMatrix();
+  } else if (e.key === "Enter" && document.activeElement && document.activeElement.closest(".sidebar")) {
+    e.preventDefault();
+    applyEditorChanges();
+  }
+});
+
+/* Initial Boot */
+refreshAll();
+suppressDominantPopup = false;
+setTimeout(() => {
+  checkMinimumCandidates();
+  const { breakdown } = model.calculateCategoryWeights();
+  const dom = breakdown.filter(b => b.status === "dominant");
+  if (dom.length > 0) notifyDominantCategories(dom, true);
+}, 150);
+</script>
+</body>
+</html>
