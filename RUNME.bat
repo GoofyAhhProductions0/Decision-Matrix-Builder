@@ -1,3 +1,5 @@
+:: This is lowkey useless now
+
 @echo off
 cd /d "%~dp0"
 

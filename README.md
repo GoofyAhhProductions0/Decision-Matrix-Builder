@@ -5,6 +5,7 @@ A lightweight Quality Function Deployment (QFD) and weighted trade-study applica
 
 Current Tiiny Host website: https://lime-aurore-24.tiiny.site/
 
+
 1. FOLDER CONTENTS
 ------------------
 Keep all four core files together in the same folder:
@@ -18,6 +19,7 @@ The scoring engine, Go/No-Go gate checks, +/- 10% margin-of-error analysis, and 
 The dark theme colors, cell/header status badges, scoreboard cards, and category weight bars.
 - _pycache_/ (auto-generated)
 Compiled Python cache files created automatically when the program runs. Safe to leave in place or ignore when copying the folder.
+
 
 2. QUICK START & HOW RUNME.BAT WORKS
 ------------------------------------
